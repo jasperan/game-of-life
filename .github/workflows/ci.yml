@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Drive the built page in Chrome
+        run: |
+          npm run preview &
+          timeout 60 bash -c 'until curl -sf http://127.0.0.1:5199/ > /dev/null; do sleep 1; done'
+          npm run smoke
