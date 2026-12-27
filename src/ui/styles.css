@@ -1,4 +1,4 @@
-/* Game of Life studio — graphite plotter at night, one amber signal.
+/* Game of Life studio — phosphor in a dark room, one green signal; graphite and amber with neon off.
    Tokens first; every size on a 4px step. */
 @import '@fontsource/barlow/400.css';
 @import '@fontsource/barlow/500.css';
@@ -20,10 +20,10 @@
   --text: #e9eee6;
   --text-2: #a4aea2;
   --text-3: #828d80;
-  --accent: #e0ab58;
-  --accent-ink: #1c1508;
-  --accent-soft: rgba(224, 171, 88, 0.14);
-  --ok: #7fc98a;
+  --accent: #45f08e;
+  --accent-soft: rgba(69, 240, 142, 0.13);
+  --ok: #6cc5d9;
+  --age: linear-gradient(90deg, #dbff6b, #40f080 16%, #0a706b);
   --err: #e0776b;
   --radius-s: 6px;
   --radius-m: 8px;
@@ -93,6 +93,10 @@ kbd {
   grid-template: 56px minmax(0, 1fr) / 272px minmax(0, 1fr) 288px;
   grid-template-areas: 'top top top' 'left main right';
   background: var(--bg);
+}
+.app[data-neon='false'] {
+  --accent: #e0ab58; --accent-soft: rgba(224, 171, 88, 0.14); --ok: #7fc98a;
+  --age: linear-gradient(90deg, #fab34d, #dbdea8 16%, #548f99);
 }
 .app:not([data-mode='board']) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'top' 'film'; }
 
@@ -220,14 +224,14 @@ input[type='checkbox'] { width: 16px; height: 16px; margin: 0; accent-color: var
 
 /* ---------- board ---------- */
 main { grid-area: main; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 92px; min-width: 0; }
-.field { position: relative; overflow: hidden; background: #111211; }
+.field { position: relative; overflow: hidden; background: var(--bg-deep); }
 .field canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .field[data-tool='pan'] canvas { cursor: grab; }
 .field[data-panning='true'] canvas { cursor: grabbing; }
 .field[data-tool='stamp'] canvas { cursor: copy; }
 .field[data-drop='true']::after { content: 'Drop to open'; position: absolute; inset: 16px; display: grid; place-items: center; border: 1px dashed var(--accent); border-radius: var(--radius-l); background: rgba(12, 14, 13, 0.8); color: var(--accent); pointer-events: none; }
 .marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.marks rect { fill: rgba(224, 171, 88, 0.08); stroke: var(--accent); stroke-width: 1.5; }
+.marks rect { fill: var(--accent-soft); fill-opacity: 0.6; stroke: var(--accent); stroke-width: 1.5; }
 .field-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px 24px 96px; text-align: center; pointer-events: none; }
 .field-empty p { font-family: var(--font-display); font-size: 24px; font-weight: 500; color: var(--text-2); }
 .field-empty span { font-size: 13px; color: var(--text-3); }
@@ -236,7 +240,7 @@ main { grid-area: main; position: relative; display: grid; grid-template-rows: m
 .hud-fit:hover { color: var(--text); border-color: var(--line-strong); }
 .hud-narrow { display: none; }
 .age-key { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--radius-m); background: rgba(12, 14, 13, 0.88); }
-.age-key i { width: 72px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #fab34d, #dbdea8 16%, #548f99); }
+.age-key i { width: 72px; height: 6px; border-radius: 3px; background: var(--age); }
 
 .toolbar { position: absolute; left: 50%; bottom: 104px; translate: -50% 0; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--radius-l); background: rgba(18, 21, 19, 0.96); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
 .toolbar .rule-v { margin: 0 6px; }

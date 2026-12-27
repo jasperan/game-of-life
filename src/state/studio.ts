@@ -52,6 +52,8 @@ export interface StudioState {
   patternId: string | null;
   showGrid: boolean;
   byAge: boolean;
+  /** green phosphor, or graphite and amber */
+  neon: boolean;
   jump: Jump | null;
   film: FilmSpec;
   /** the run `film` was written for */
@@ -92,7 +94,7 @@ export class Studio {
     this.state = {
       run, gen: 0, lastGen: 0, cells: run.cellsAt(0), bbox: null, events: [], playing: false, speed: 12,
       view: { cx: 0, cy: 0, scale: 14 }, mode: 'board', tool: 'draw', selection: null, stamp: null, hover: null, marked: [],
-      canUndo: false, canRedo: false, notice: null, name: '', patternId: null, showGrid: true, byAge: false, jump: null,
+      canUndo: false, canRedo: false, notice: null, name: '', patternId: null, showGrid: true, byAge: false, neon: true, jump: null,
       film: DEFAULT_SPEC, filmRun: null,
     };
   }
@@ -457,6 +459,7 @@ export class Studio {
   setMode(mode: Mode): void { this.pause(); this.cancelJump(); this.set({ mode, stamp: null, hover: null, marked: [] }); }
   setShowGrid(showGrid: boolean): void { this.set({ showGrid }); }
   setByAge(byAge: boolean): void { this.set({ byAge }); }
+  setNeon(neon: boolean): void { this.set({ neon }); }
   setFilm(patch: Partial<FilmSpec>): void { this.set({ film: { ...this.state.film, ...patch }, filmRun: this.state.run }); }
 
   setHover(h: [number, number] | null): void {

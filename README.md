@@ -40,7 +40,8 @@ npm run preview    # serve dist/ on the same address
 - The inspector names the objects on the board by evolving each one alone, in any phase or
   orientation, and points them out when you hover or click.
 - The run log records one outcome: it died, settled, repeats, travels or grows at a steady rate.
-- Colour by age shows newborn cells in amber and long-lived ones in blue-green.
+- **Neon** (`N`) is on by default: cells glow green and fade where they die. Off, the studio is graphite and amber.
+- Colour by age shows newborn cells in a warm colour and long-lived ones in blue-green.
 - 56 patterns with notes. Every speed, period, lifespan and growth rate shown is simulated by the tests.
 - Open or drop `.rle`, `.cells` and `.lif` files; save as RLE.
 - Any Life-like rule in `B/S` notation, except those with `B0`: they light the whole infinite plane.
@@ -100,7 +101,7 @@ npm run smoke      # drives the page in Chrome; needs dev or preview running
 | `src/sound/` | the score read from a run, and the synthesiser that plays it |
 | `src/soups/` | examining one soup, and the background search |
 | `src/share.ts` | links that carry a board or a film |
-| `src/render/renderer.ts` | WebGL2: cells, density when zoomed out, phosphor |
+| `src/render/` | WebGL2: cells, density when zoomed out, phosphor and its afterglow |
 | `src/state/studio.ts`, `src/ui/` | application state and interface |
 | `scripts/build-library.mjs` | rebuilds `public/patterns/index.json` from the `.rle` files |
 

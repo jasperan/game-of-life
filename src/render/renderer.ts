@@ -1,8 +1,9 @@
 // WebGL2 renderer for the unbounded board. Rows run downward, as in every Life file format.
 //
-// Cells are instanced quads shaped in the fragment shader. Two looks share them: the board (quiet
-// drafting paper) and film (a green phosphor tube with bloom). Everything in the film look is
-// sized relative to the frame height, so a small preview is the export, only smaller.
+// Cells are instanced quads shaped in the fragment shader. Two looks share them: a green phosphor
+// tube with bloom, for films and by default for the board, and plain drafting paper for the board.
+// Everything in a film is sized relative to the frame height, so a small preview is the export,
+// only smaller.
 
 export interface View {
   /** board coordinate at the centre of the frame */
@@ -17,11 +18,13 @@ export interface CellLayer {
   keys: Float64Array;
   /** live cells, the fading trace of dead ones, a stamp about to be placed, or cells to point out */
   kind: 'live' | 'glow' | 'ghost' | 'mark';
-  /** per cell: brightness in film, age 0..1 on the board; 1 when omitted */
+  /** per cell: brightness on the tube, age 0..1 for live cells drawn by age; 1 when omitted */
   values?: Float32Array;
 }
 
 export interface BoardOptions {
+  /** draw on the phosphor tube instead of paper */
+  neon: boolean;
   grid: boolean;
   /** tint live cells by their value, newborn to old */
   byAge: boolean;
@@ -39,11 +42,18 @@ void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 const DENSITY_BELOW = 1.5;
 
 const TINT = `
-uniform int uLook;        // 0 board, 1 board by age, 2 film
+uniform int uLook;        // 0 paper, 1 paper by age, 2 tube, 3 tube by age
 uniform int uKind;        // 0 live, 1 glow, 2 ghost, 3 mark
 vec4 tint(float value, float heart, float a) {
   vec3 col = vec3(0.87, 0.88, 0.83);
-  if (uLook == 2) {
+  if (uLook >= 2 && uKind == 2) {
+    col = vec3(0.80, 1.0, 0.88);
+    a *= 0.5;
+  } else if (uLook == 3 && uKind == 0) {
+    vec3 fresh = vec3(0.86, 1.0, 0.42), young = vec3(0.25, 0.94, 0.50), old = vec3(0.04, 0.44, 0.42);
+    float t = sqrt(clamp(value, 0.0, 1.0));
+    col = t < 0.4 ? mix(fresh, young, t / 0.4) : mix(young, old, (t - 0.4) / 0.6);
+  } else if (uLook >= 2) {
     // a struck phosphor is pale at its heart; what lingers afterwards is deep green
     col = uKind == 1 ? vec3(0.07, 0.46, 0.24) : mix(vec3(0.40, 0.93, 0.60), vec3(0.74, 1.0, 0.84), heart);
     a *= value;
@@ -85,9 +95,9 @@ ${TINT}
 void main() {
   float a = 1.0, heart = 0.0;
   if (uScale >= 3.0) {
-    float gap = uLook == 2 ? min(uScale * 0.05, 2.0) : clamp(uScale * 0.06, 0.3, 2.0);
+    float gap = uLook >= 2 ? min(uScale * 0.05, 2.0) : clamp(uScale * 0.06, 0.3, 2.0);
     float half_ = uScale * 0.5 - gap;
-    float r = uScale * (uLook == 2 ? 0.14 : 0.08);
+    float r = uScale * (uLook >= 2 ? 0.14 : 0.08);
     vec2 q = abs(vPx) - half_ + r;
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
     a = clamp(0.5 - d, 0.0, 1.0);
@@ -112,7 +122,7 @@ precision highp float;
 uniform vec2 uRes;
 uniform vec2 uCenter;     // relative to an origin on the coarsest line that matters
 uniform float uScale;
-uniform int uLook;
+uniform int uGround;      // 0 paper, 1 film, 2 board on the tube
 uniform float uGrid;
 uniform vec4 uSel;        // x0, y0, x1, y1; empty when x1 < x0
 uniform vec2 uHover;
@@ -131,7 +141,7 @@ float outline(vec2 world, vec2 lo, vec2 hi) {
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   vec2 world = uCenter + (px - uRes * 0.5) / uScale;
-  if (uLook == 2) {
+  if (uGround == 1) {
     // without a grid a ship followed by the camera would seem to stand still
     float cell = uScale * 1080.0 / min(uRes.x, uRes.y);
     vec2 d = abs(fract(world + 0.5) - 0.5) * uScale;
@@ -140,16 +150,17 @@ void main() {
     o = vec4(vec3(0.05, 0.16, 0.10) * line * 0.55, 1.0);
     return;
   }
-  vec3 paper = vec3(0.067, 0.070, 0.065), ink = vec3(0.80, 0.82, 0.76), amber = vec3(0.88, 0.67, 0.35);
+  vec3 paper = vec3(0.067, 0.070, 0.065), ink = vec3(0.80, 0.82, 0.76), signal = vec3(0.88, 0.67, 0.35);
+  if (uGround == 2) { paper = vec3(0.008, 0.016, 0.012); ink = vec3(0.30, 0.95, 0.58); signal = vec3(0.27, 0.94, 0.56); }
   float g = lines(world, 1.0, 8.0, 30.0) * 0.045;
   for (float every = 10.0; every < 2e6; every *= 10.0) if (every * uScale > 20.0) { g = max(g, lines(world, every, 20.0, 90.0) * 0.10); if (every * uScale > 900.0) break; }
   vec3 col = mix(paper, ink, g * uGrid);
   if (uSel.z >= uSel.x) {
     bool inside = all(greaterThan(world, uSel.xy)) && all(lessThan(world, uSel.zw));
-    col = mix(col, amber, inside ? 0.08 : 0.0);
-    col = mix(col, amber, outline(world, uSel.xy, uSel.zw) * 0.9);
+    col = mix(col, signal, inside ? 0.08 : 0.0);
+    col = mix(col, signal, outline(world, uSel.xy, uSel.zw) * 0.9);
   }
-  if (uScale > 4.0) col = mix(col, amber, outline(world, uHover, uHover + 1.0) * 0.55);
+  if (uScale > 4.0) col = mix(col, signal, outline(world, uHover, uHover + 1.0) * 0.55);
   o = vec4(col, 1.0);
 }`;
 
@@ -175,7 +186,7 @@ void main() {
 
 const FRAG_TUBE = `#version 300 es
 precision highp float;
-uniform bool uClear;      // light alone, over nothing
+uniform int uOut;         // 0 film, 1 light alone, over nothing, 2 board
 uniform sampler2D uTex;
 uniform sampler2D uNear;
 uniform sampler2D uFar;
@@ -186,18 +197,20 @@ void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   vec3 c = texture(uTex, uv).rgb;
   c += texture(uNear, uv).rgb * vec3(0.30, 0.62, 0.42) + texture(uFar, uv).rgb * vec3(0.16, 0.60, 0.36);
-  if (uClear) {
+  if (uOut == 1) {
     // as opaque as it is bright: over black this gives back the same light
     c = min(c, 1.0);
     o = vec4(c, max(c.r, max(c.g, c.b)));
     return;
   }
   c += vec3(0.010, 0.020, 0.015);
-  // 360 scanlines whatever the size, left out when the frame is too small to hold them
-  float line = 0.5 + 0.5 * cos(uv.y * 360.0 * 6.28318);
-  c *= 1.0 - 0.10 * line * smoothstep(700.0, 1000.0, uRes.y);
-  vec2 q = uv * 2.0 - 1.0;
-  c *= mix(0.72, 1.0, 1.0 - smoothstep(0.55, 1.45, length(q)));
+  if (uOut == 0) {
+    // 360 scanlines whatever the size, left out when the frame is too small to hold them
+    float line = 0.5 + 0.5 * cos(uv.y * 360.0 * 6.28318);
+    c *= 1.0 - 0.10 * line * smoothstep(700.0, 1000.0, uRes.y);
+    vec2 q = uv * 2.0 - 1.0;
+    c *= mix(0.72, 1.0, 1.0 - smoothstep(0.55, 1.45, length(q)));
+  }
   // just enough noise to stop the dark gradient from banding
   c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   o = vec4(c, 1.0);
@@ -223,17 +236,17 @@ export class FieldRenderer {
   private count = new Float32Array();
   private total = new Float32Array();
   private texels = new Uint8Array();
-  private targets: { scene: Target; near: [Target, Target]; far: [Target, Target] } | null = null;
+  private tubeTargets: { scene: Target; near: [Target, Target]; far: [Target, Target] } | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 is not available in this browser');
     this.gl = gl;
-    this.back = this.program(VERT_FULL, FRAG_BACK, ['uRes', 'uCenter', 'uScale', 'uLook', 'uGrid', 'uSel', 'uHover']);
+    this.back = this.program(VERT_FULL, FRAG_BACK, ['uRes', 'uCenter', 'uScale', 'uGround', 'uGrid', 'uSel', 'uHover']);
     this.cell = this.program(VERT_CELL, FRAG_CELL, ['uCenter', 'uRes', 'uScale', 'uLook', 'uKind']);
     this.blur = this.program(VERT_FULL, FRAG_BLUR, ['uTex', 'uRes', 'uStep']);
-    this.tube = this.program(VERT_FULL, FRAG_TUBE, ['uTex', 'uNear', 'uFar', 'uRes', 'uClear']);
+    this.tube = this.program(VERT_FULL, FRAG_TUBE, ['uTex', 'uNear', 'uFar', 'uRes', 'uOut']);
     this.dots = this.program(VERT_FULL, FRAG_DENSITY, ['uTex', 'uRes', 'uLook', 'uKind']);
     this.density = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.density);
@@ -292,18 +305,18 @@ export class FieldRenderer {
     return { tex, fbo, w, h };
   }
 
-  private filmTargets() {
+  private targets() {
     const { gl } = this;
     const { width: w, height: h } = this.canvas;
-    const old = this.targets;
+    const old = this.tubeTargets;
     if (old && old.scene.w === w && old.scene.h === h) return old;
     if (old) for (const t of [old.scene, ...old.near, ...old.far]) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo); }
     // blur buffers have a fixed size on the shorter side, which fixes the bloom radius relative to the frame
     const k = 270 / Math.min(w, h);
     const [nw, nh] = [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
     const [fw, fh] = [Math.max(1, Math.round(nw / 4)), Math.max(1, Math.round(nh / 4))];
-    this.targets = { scene: this.target(w, h), near: [this.target(nw, nh), this.target(nw, nh)], far: [this.target(fw, fh), this.target(fw, fh)] };
-    return this.targets;
+    this.tubeTargets = { scene: this.target(w, h), near: [this.target(nw, nh), this.target(nw, nh)], far: [this.target(fw, fh), this.target(fw, fh)] };
+    return this.tubeTargets;
   }
 
   resize(width: number, height: number): void {
@@ -314,21 +327,28 @@ export class FieldRenderer {
 
   drawBoard(view: View, layers: CellLayer[], options: BoardOptions): void {
     const { gl, canvas: { width, height } } = this;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const { neon, byAge } = options;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, neon ? this.targets().scene.fbo : null);
     gl.viewport(0, 0, width, height);
-    this.background(view, 0, options);
-    for (const layer of layers) this.cells(view, layer, options.byAge && layer.kind === 'live' ? 1 : 0);
+    this.background(view, neon ? 2 : 0, options);
+    for (const layer of layers) this.cells(view, layer, (neon ? 2 : 0) + (byAge && layer.kind === 'live' ? 1 : 0));
+    if (neon) this.glow(2);
   }
 
   /** `clear` leaves out everything but the light of the cells, on a transparent ground. */
   drawFilm(view: View, layers: CellLayer[], clear = false): void {
     const { gl, canvas: { width, height } } = this;
-    const { scene, near, far } = this.filmTargets();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fbo);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.targets().scene.fbo);
     gl.viewport(0, 0, width, height);
-    if (clear) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } else this.background(view, 2, null);
+    if (clear) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); } else this.background(view, 1, null);
     for (const layer of layers) this.cells(view, layer, 2);
+    this.glow(clear ? 1 : 0);
+  }
 
+  /** Bloom what was drawn into the scene target and put it on the canvas; `out` is uOut of the tube shader. */
+  private glow(out: number): void {
+    const { gl, canvas: { width, height } } = this;
+    const { scene, near, far } = this.targets();
     gl.bindVertexArray(this.full);
     this.blurInto(near[0], scene.tex, 1, 0);
     this.blurInto(near[1], near[0].tex, 0, 1);
@@ -344,7 +364,7 @@ export class FieldRenderer {
     gl.uniform1i(this.tube.at.uNear, 1);
     gl.uniform1i(this.tube.at.uFar, 2);
     gl.uniform2f(this.tube.at.uRes, width, height);
-    gl.uniform1i(this.tube.at.uClear, clear ? 1 : 0);
+    gl.uniform1i(this.tube.at.uOut, out);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -360,7 +380,7 @@ export class FieldRenderer {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  private background(view: View, look: number, o: BoardOptions | null): void {
+  private background(view: View, ground: number, o: BoardOptions | null): void {
     const { gl, back } = this;
     // shaders have 24-bit floats: measure from a nearby round coordinate instead of from zero
     const unit = view.scale < 0.5 ? 1e6 : 1000;
@@ -370,7 +390,7 @@ export class FieldRenderer {
     gl.uniform2f(back.at.uRes, this.canvas.width, this.canvas.height);
     gl.uniform2f(back.at.uCenter, view.cx - ox, view.cy - oy);
     gl.uniform1f(back.at.uScale, view.scale);
-    gl.uniform1i(back.at.uLook, look);
+    gl.uniform1i(back.at.uGround, ground);
     gl.uniform1f(back.at.uGrid, o?.grid ? 1 : 0);
     const s = o?.selection;
     if (s) gl.uniform4f(back.at.uSel, s.x0 - ox, s.y0 - oy, s.x1 - ox, s.y1 - oy); else gl.uniform4f(back.at.uSel, 0, 0, -1, -1);

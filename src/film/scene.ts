@@ -56,7 +56,7 @@ export const DEFAULT_SPEC: FilmSpec = {
 };
 
 /** Phosphor: a cell that dies fades with this time constant, and one that is born takes RISE to light. */
-const DECAY = 0.17;
+export const DECAY = 0.17;
 const RISE = 0.07;
 const GLOW_SECONDS = 0.6;
 const MAX_GLOW_GENS = 24;

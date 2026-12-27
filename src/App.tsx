@@ -81,6 +81,7 @@ export function App() {
       else if (key === 'f') studio.fit();
       else if (key === 'g') studio.setShowGrid(!s.showGrid);
       else if (key === 'a') studio.setByAge(!s.byAge);
+      else if (key === 'n') studio.setNeon(!s.neon);
       else if (key === 'c' && s.cells.length) studio.setMode('film');
       else if (key === 'v' && s.cells.length) { studio.pause(); setOverlay('compare'); }
       else if (key === '?') setOverlay('shortcuts');
@@ -105,7 +106,7 @@ export function App() {
   const close = () => setDrawer(null);
 
   return (
-    <div className="app" data-mode={state.mode} data-drawer={drawer ?? undefined}>
+    <div className="app" data-mode={state.mode} data-neon={state.neon} data-drawer={drawer ?? undefined}>
       <TopBar
         studio={studio} state={state} hunt={hunt} onLeft={() => toggle('left')} onRight={() => toggle('right')}
         onCompare={() => { studio.pause(); setOverlay('compare'); }} onHelp={() => setOverlay('shortcuts')}
@@ -124,7 +125,7 @@ export function App() {
       )}
       {state.notice && <div className="toast" role="status">{state.notice.text}</div>}
       {overlay === 'shortcuts' && <Shortcuts onClose={() => setOverlay(null)} />}
-      {overlay === 'compare' && <CompareView cells={state.run.cellsAt(state.run.firstGen)} rule={state.run.rule} name={state.name} onClose={() => setOverlay(null)} />}
+      {overlay === 'compare' && <CompareView cells={state.run.cellsAt(state.run.firstGen)} rule={state.run.rule} name={state.name} neon={state.neon} onClose={() => setOverlay(null)} />}
     </div>
   );
 }

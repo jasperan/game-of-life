@@ -61,8 +61,8 @@ let page = await open('?pattern=glider');
   await page.mouse.move(hx, hy);
   await settle(page);
   const edge = await page.evaluate(() => window.__studio.state.view.scale / 2);
-  const [r, , b] = await colour(page, hx, hy - edge, 2);
-  check(r - b > 25, 'the outline follows the pointer');
+  const [r, g] = await colour(page, hx, hy - edge, 2);
+  check(g - r > 25, 'the outline follows the pointer');
 
   const at = await cellAt(page, 5, -4);
   await page.mouse.click(...at);
@@ -70,6 +70,16 @@ let page = await open('?pattern=glider');
   check((await colour(page, ...at))[0] > 150 && (await state(page)).pop === 6, 'a click draws the cell under it');
   await page.keyboard.press('Control+z');
   check((await state(page)).pop === 5, 'undo removes it');
+
+  // beside the left cell of the bottom row: only the glow reaches there
+  const [gx, gy] = await cellAt(page, -1, 1);
+  const beside = [gx - edge * 1.6, gy];
+  const [nr, ng] = await colour(page, ...beside);
+  await page.keyboard.press('n');
+  await settle(page);
+  const [pr, pg] = await colour(page, ...beside);
+  check(ng - nr > 25 && Math.abs(pg - pr) < 8, `cells glow green until N turns neon off (${Math.round(ng - nr)}, then ${Math.round(pg - pr)})`);
+  await page.keyboard.press('n');
 
   await page.keyboard.press('Shift+ArrowRight');
   await page.keyboard.press('Shift+ArrowRight');

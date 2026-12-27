@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Maximize } from 'lucide-react';
 import { MAX_AGE } from '../core/run.ts';
+import { Afterglow } from '../render/afterglow.ts';
 import { FieldRenderer, type CellLayer, type View } from '../render/renderer.ts';
 import type { Studio, StudioState } from '../state/studio.ts';
 import { fmt, pixelRatio, useSize, useStudio } from './hooks.ts';
@@ -44,17 +45,19 @@ export function Field({ studio }: { studio: Studio }) {
     if (!studio.measured) { studio.measured = true; studio.fit(); }
   }, [studio, size]);
 
-  // one drawing path for every change, at most once per displayed frame
-  const latest = useRef(state);
-  latest.current = state;
+  // one drawing path for every change, at most once per displayed frame, and on until the glow is out
+  const latest = useRef({ state, size });
+  latest.current = { state, size };
   const raf = useRef(0);
+  const [afterglow] = useState(() => new Afterglow());
   useEffect(() => {
     if (raf.current) return;
-    raf.current = requestAnimationFrame(() => {
+    raf.current = requestAnimationFrame(function paint(now) {
       raf.current = 0;
-      if (renderer.current && size.w) draw(renderer.current, studio, latest.current, size);
+      const { state: s, size: at } = latest.current;
+      if (renderer.current && at.w && draw(renderer.current, studio, s, at, afterglow, now)) raf.current = requestAnimationFrame(paint);
     });
-  }, [studio, state, size]);
+  }, [studio, state, size, afterglow]);
   useEffect(() => () => { cancelAnimationFrame(raf.current); raf.current = 0; }, []);
 
   const local = (ev: { clientX: number; clientY: number }): [number, number] => {
@@ -223,20 +226,24 @@ export function Field({ studio }: { studio: Studio }) {
   );
 }
 
-function draw(renderer: FieldRenderer, studio: Studio, s: StudioState, size: { w: number; h: number }): void {
+/** Returns whether dead cells are still fading, so that another frame is needed. */
+function draw(renderer: FieldRenderer, studio: Studio, s: StudioState, size: { w: number; h: number }, afterglow: Afterglow, now: number): boolean {
   const dpr = pixelRatio();
   renderer.resize(size.w * dpr, size.h * dpr);
-  const layers: CellLayer[] = [{ keys: s.cells, kind: 'live' }];
+  const live: CellLayer = { keys: s.cells, kind: 'live' };
+  const fading = s.neon ? afterglow.at(s.run, s.cells, now) : null;
+  const layers = fading ? [fading, live] : [live];
   // following every cell of a very large board back through time would stall playback
   const byAge = s.byAge && s.cells.length <= 20_000;
-  if (byAge) layers[0].values = s.run.agesAt(s.gen).map((a) => a / MAX_AGE);
+  if (byAge) live.values = s.run.agesAt(s.gen).map((a) => a / MAX_AGE);
   if (s.stamp && s.hover) {
     const shift = studio.stampOffset(s.stamp, ...s.hover);
     layers.push({ keys: s.stamp.keys.map((k) => k + shift), kind: 'ghost' });
   }
   renderer.drawBoard({ ...s.view, scale: s.view.scale * dpr }, layers, {
-    grid: s.showGrid, byAge, selection: s.selection, hover: s.stamp || s.tool === 'pan' ? null : s.hover,
+    neon: s.neon, grid: s.showGrid, byAge, selection: s.selection, hover: s.stamp || s.tool === 'pan' ? null : s.hover,
   });
+  return fading !== null;
 }
 
 /** Every cell on a line, both ends included, so a fast stroke leaves no gaps. */

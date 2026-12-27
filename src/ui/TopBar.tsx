@@ -1,6 +1,6 @@
 import { useRef, useSyncExternalStore } from 'react';
 import {
-  Columns2, FolderOpen, Grid3x3, Hourglass, Keyboard, Link, PanelLeft, PanelRight, Pause, Play, Redo2, Save, StepBack, StepForward, Trash2, Undo2, type LucideIcon,
+  Columns2, FolderOpen, Grid3x3, Hourglass, Keyboard, Link, PanelLeft, PanelRight, Pause, Play, Redo2, Save, StepBack, StepForward, Trash2, Undo2, Zap, type LucideIcon,
 } from 'lucide-react';
 import { slug } from '../film/slug.ts';
 import { shareLink } from '../library.ts';
@@ -63,6 +63,7 @@ export function TopBar({ studio, state, hunt, onLeft, onRight, onCompare, onHelp
           <div className="group wide-only">
             <IconButton icon={Grid3x3} label="Grid" hint="G" pressed={state.showGrid} onClick={() => studio.setShowGrid(!state.showGrid)} />
             <IconButton icon={Hourglass} label="Colour by age" hint="A" pressed={state.byAge} onClick={() => studio.setByAge(!state.byAge)} />
+            <IconButton icon={Zap} label="Neon" hint="N" pressed={state.neon} onClick={() => studio.setNeon(!state.neon)} />
           </div>
         </>
       )}

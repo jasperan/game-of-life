@@ -10,7 +10,7 @@ import { ticks } from './chart.ts';
 const RATE = 12;
 
 /** Two boards from one start, stepped together: one cell or one rule apart. */
-export function CompareView({ cells, rule, name, onClose }: { cells: Keys; rule: Rule; name: string; onClose: () => void }) {
+export function CompareView({ cells, rule, name, neon, onClose }: { cells: Keys; rule: Rule; name: string; neon: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   // open on the classic question: how much does one cell matter?
   const [flips, setFlips] = useState<number[]>(() => [tellingCell(cells, rule)]);
@@ -61,7 +61,7 @@ export function CompareView({ cells, rule, name, onClose }: { cells: Keys; rule:
       <div className="panes">
         <figure>
           <figcaption><b>{name || 'Original'}</b><span className="mono dim">{ruleToString(rule)}</span><span className="mono">{fmt(at.a.length)}</span></figcaption>
-          <Pane keys={at.a} unique={at.onlyA} box={box} />
+          <Pane keys={at.a} unique={at.onlyA} box={box} neon={neon} />
         </figure>
         <figure>
           <figcaption>
@@ -72,7 +72,7 @@ export function CompareView({ cells, rule, name, onClose }: { cells: Keys; rule:
             </select>
             <span className="mono">{fmt(at.b.length)}</span>
           </figcaption>
-          <Pane keys={at.b} unique={at.onlyB} box={box} onCell={gen === 0 ? flip : undefined} />
+          <Pane keys={at.b} unique={at.onlyB} box={box} neon={neon} onCell={gen === 0 ? flip : undefined} />
         </figure>
       </div>
       <footer>
@@ -87,7 +87,7 @@ export function CompareView({ cells, rule, name, onClose }: { cells: Keys; rule:
   );
 }
 
-function Pane({ keys, unique, box, onCell }: { keys: Keys; unique: Keys; box: { cx: number; cy: number; w: number; h: number }; onCell?: (key: number) => void }) {
+function Pane({ keys, unique, box, neon, onCell }: { keys: Keys; unique: Keys; box: { cx: number; cy: number; w: number; h: number }; neon: boolean; onCell?: (key: number) => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<FieldRenderer | null>(null);
@@ -103,10 +103,12 @@ function Pane({ keys, unique, box, onCell }: { keys: Keys; unique: Keys; box: { 
     const dpr = pixelRatio();
     renderer.current.resize(size.w * dpr, size.h * dpr);
     const differ = new Set(unique);
+    const shared = keys.filter((k) => !differ.has(k));
     renderer.current.drawBoard({ cx: box.cx, cy: box.cy, scale: scale * dpr }, [
-      { keys: keys.filter((k) => !differ.has(k)), kind: 'live' }, { keys: unique, kind: 'mark' },
-    ], { grid: true, byAge: false, selection: null, hover: onCell ? hover : null });
-  }, [keys, unique, box, size, scale, hover, onCell]);
+      // on the tube everything is green, so the cells both boards share are turned down
+      { keys: shared, kind: 'live', values: neon ? new Float32Array(shared.length).fill(0.4) : undefined }, { keys: unique, kind: 'mark' },
+    ], { neon, grid: true, byAge: false, selection: null, hover: onCell ? hover : null });
+  }, [keys, unique, box, size, scale, neon, hover, onCell]);
   const cellAt = (e: React.PointerEvent): [number, number] => {
     const r = canvas.current!.getBoundingClientRect();
     return [Math.floor(box.cx + (e.clientX - r.left - size.w / 2) / scale), Math.floor(box.cy + (e.clientY - r.top - size.h / 2) / scale)];

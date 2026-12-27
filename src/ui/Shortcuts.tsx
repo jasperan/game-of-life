@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 
 const GROUPS: [string, [string[], string][]][] = [
   ['Run', [[['Space'], 'Play or pause'], [['→'], 'Forward one generation'], [['←'], 'Back one generation'], [['Shift', '→'], 'Ten at a time'], [['Home'], 'First generation'], [['J'], 'Jump far ahead']]],
-  ['Board', [[['D'], 'Draw'], [['E'], 'Erase'], [['S'], 'Select'], [['H'], 'Pan'], [['F'], 'Fit the pattern'], [['G'], 'Grid'], [['A'], 'Colour by age']]],
+  ['Board', [[['D'], 'Draw'], [['E'], 'Erase'], [['S'], 'Select'], [['H'], 'Pan'], [['F'], 'Fit the pattern'], [['G'], 'Grid'], [['A'], 'Colour by age'], [['N'], 'Neon']]],
   ['Edit', [[['Ctrl', 'Z'], 'Undo'], [['Ctrl', 'Shift', 'Z'], 'Redo'], [['Ctrl', 'S'], 'Save as RLE'], [['Delete'], 'Delete the selection'], [['R'], 'Rotate a stamp'], [['X'], 'Flip a stamp'], [['Esc'], 'Put it down']]],
   ['Go to', [[['C'], 'Film'], [['V'], 'Compare'], [['L'], 'Copy a link'], [['?'], 'This list']]],
 ];
