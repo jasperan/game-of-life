@@ -1,7 +1,17 @@
 # Game of Life
 
-An unbounded board for Conway's Game of Life that recognises what is on it, remembers what
-happened, and turns a run into a film.
+Draw a few cells and see what they become. **[Open it in your browser](https://jasperan.github.io/game-of-life/)**: nothing to install, no account.
+
+[![Five cells run for 1,103 generations, and every piece that is left gets its name](screenshots/launch.gif)](https://jasperan.github.io/game-of-life/?pattern=rpentomino)
+
+- **It names what is there.** Five cells settle after 1,103 generations into 8 blocks, 4 beehives, 4 blinkers, a boat,
+  a loaf, a ship and 6 gliders. The board finds and counts them for you.
+- **It remembers every generation.** Drag back through the run, or change one cell and watch both versions side by side.
+- **It goes far.** Jump [a computer made of 252,192 cells](https://jasperan.github.io/game-of-life/?pattern=universalturingmachine) a million generations ahead.
+- **It makes the film.** Camera, pace and captions are chosen from what the run did, then exported as MP4.
+
+Start with the [glider gun](https://jasperan.github.io/game-of-life/?pattern=gosperglidergun), the
+[R-pentomino](https://jasperan.github.io/game-of-life/?pattern=rpentomino) or [Acorn](https://jasperan.github.io/game-of-life/?pattern=acorn).
 
 ![The board, with the Gosper gun's gliders picked out](screenshots/board.png)
 
@@ -16,7 +26,7 @@ npm run preview    # serve dist/ on the same address
 
 `?pattern=acorn` in the address opens a library pattern directly.
 
-`.github/workflows/pages.yml` publishes the build to GitHub Pages once Pages is switched on for the repository.
+`.github/workflows/pages.yml` publishes every push to `master` to the [live demo](https://jasperan.github.io/game-of-life/).
 
 ## Board
 
